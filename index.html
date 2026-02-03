@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grand Hotel – Book a Room</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🏨 Grand Hotel</h1>
+      <div class="user-info">
+        <span id="username" style="font-weight:600;color:#8e44ad;font-size:14px;">👤 Loading…</span>
+        <button class="btn btn-secondary" onclick="showBookings()">📋 My Bookings</button>
+        <button class="btn btn-secondary" onclick="showAllBookings()">📊 All History</button>
+        <button class="btn btn-secondary" onclick="showRoomInventory()">🛏️ Inventory</button>
+        <button class="btn btn-secondary" onclick="logout()" style="background:#f8d7da;color:#721c24;">Logout</button>
+      </div>
+    </header>
+
+    <div class="success-message" id="successMessage"></div>
+
+    <!-- SEARCH SECTION -->
+    <div class="search-section" id="searchSection">
+      <h2 style="margin-bottom: 20px;">Search Available Rooms</h2>
+      <div class="search-form">
+        <div class="form-group">
+          <label>Check-in Date</label>
+          <input type="date" id="checkin" required>
+        </div>
+        <div class="form-group">
+          <label>Check-out Date</label>
+          <input type="date" id="checkout" required>
+        </div>
+        <div class="form-group">
+          <label>Room Type</label>
+          <select id="roomType">
+            <option value="">All Types</option>
+            <option value="Single">Single</option>
+            <option value="Double">Double</option>
+            <option value="Suite">Suite</option>
+            <option value="Deluxe">Deluxe</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Guests</label>
+          <input type="number" id="guests" min="1" max="4" value="1">
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="searchRooms()">Search Rooms</button>
+      <div class="rooms-grid" id="roomsGrid"></div>
+    </div>
+
+    <!-- MY BOOKINGS SECTION -->
+    <div class="bookings-section" id="bookingsSection">
+      <div class="tabs">
+        <button class="tab active" onclick="showTab('all', this)">All Bookings</button>
+        <button class="tab" onclick="showTab('upcoming', this)">Upcoming</button>
+        <button class="tab" onclick="showTab('past', this)">Past</button>
+      </div>
+      <button class="btn btn-secondary" onclick="backToSearch()" style="margin-bottom: 20px;">← Back to Search</button>
+      <div id="bookingsList"></div>
+    </div>
+
+    <!-- ALL BOOKINGS HISTORY SECTION -->
+    <div class="search-section" id="allBookingsSection" style="display: none;">
+      <h2 style="margin-bottom: 20px;">📋 All Booking History</h2>
+      <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+        <button class="btn btn-secondary" onclick="backToSearch()">← Back to Search</button>
+        <button class="btn btn-primary" onclick="loadAllBookings()">🔄 Refresh</button>
+      </div>
+      <div id="allBookingsTable"></div>
+    </div>
+
+    <!-- ROOM INVENTORY SECTION -->
+    <div class="search-section" id="roomInventorySection" style="display: none;">
+      <h2 style="margin-bottom: 20px;">🛏️ Room Inventory</h2>
+      <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+        <button class="btn btn-secondary" onclick="backToSearch()">← Back to Search</button>
+        <button class="btn btn-primary" onclick="loadRoomInventory()">🔄 Refresh</button>
+      </div>
+      <div id="roomInventoryTable"></div>
+    </div>
+  </div>
+
+  <!-- BOOKING MODAL -->
+  <div class="modal" id="bookingModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Confirm Booking</h2>
+        <span class="close" onclick="closeModal()">&times;</span>
+      </div>
+      <div id="bookingDetails"></div>
+      <button class="btn btn-primary" onclick="confirmBooking()" style="width: 100%; margin-top:12px;">Confirm Booking</button>
+    </div>
+  </div>
+
+  <script src="script-api.js"></script>
+</body>
+</html>

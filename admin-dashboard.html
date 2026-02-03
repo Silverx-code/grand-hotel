@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grand Hotel – Admin Dashboard</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@300;400;500;600&display=swap');
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    :root {
+      --bg:#0d1117; --card:#161b22; --card-border:rgba(255,255,255,0.06);
+      --text:#c9d1d9; --text-muted:#8b949e; --accent:#8e44ad;
+      --accent2:#d4ac0d; --green:#2ea043; --red:#f85149;
+      --sidebar-w:240px;
+    }
+
+    body {
+      font-family:'Inter',sans-serif;
+      background:var(--bg); color:var(--text);
+      min-height:100vh; display:flex;
+      font-size:14px;
+    }
+
+    /* ======= SIDEBAR ======= */
+    .sidebar {
+      width:var(--sidebar-w); min-height:100vh;
+      background:#0a0d12; border-right:1px solid var(--card-border);
+      display:flex; flex-direction:column;
+      position:fixed; top:0; left:0; z-index:10;
+    }
+    .sidebar-logo {
+      padding:24px 20px; border-bottom:1px solid var(--card-border);
+    }
+    .sidebar-logo .icon { font-size:26px; }
+    .sidebar-logo h2 {
+      font-family:'Playfair Display',serif;
+      font-size:18px; margin-top:4px; color:#fff;
+    }
+    .sidebar-logo p { font-size:11px; color:var(--text-muted); margin-top:2px; }
+
+    .nav { flex:1; padding:16px 12px; }
+    .nav-item {
+      display:flex; align-items:center; gap:10px;
+      padding:10px 14px; border-radius:8px;
+      color:var(--text-muted); cursor:pointer;
+      transition:all .2s; font-size:13.5px; font-weight:500;
+      margin-bottom:2px;
+    }
+    .nav-item:hover { background:rgba(255,255,255,0.04); color:var(--text); }
+    .nav-item.active { background:var(--accent); color:#fff; }
+    .nav-item .icon { width:18px; text-align:center; }
+
+    .sidebar-bottom {
+      padding:16px 12px; border-top:1px solid var(--card-border);
+    }
+    .user-badge {
+      display:flex; align-items:center; gap:10px;
+      padding:10px 12px; border-radius:8px;
+      background:rgba(255,255,255,0.04);
+    }
+    .user-badge .avatar {
+      width:32px; height:32px; border-radius:8px;
+      background:var(--accent); display:flex;
+      align-items:center; justify-content:center;
+      font-size:14px;
+    }
+    .user-badge .info { flex:1; min-width:0; }
+    .user-badge .info .name { font-size:13px; font-weight:600; color:#fff; }
+    .user-badge .info .role { font-size:11px; color:var(--text-muted); }
+    .btn-logout {
+      background:none; border:none; color:var(--red);
+      font-size:12px; cursor:pointer; font-family:'Inter',sans-serif;
+      margin-top:8px; padding:0 12px;
+    }
+
+    /* ======= MAIN ======= */
+    .main {
+      margin-left:var(--sidebar-w);
+      flex:1; padding:28px 32px;
+      min-height:100vh;
+    }
+
+    .page-header {
+      display:flex; justify-content:space-between; align-items:center;
+      margin-bottom:26px;
+    }
+    .page-header h1 {
+      font-family:'Playfair Display',serif;
+      font-size:22px; color:#fff;
+    }
+    .page-header p { font-size:13px; color:var(--text-muted); margin-top:2px; }
+
+    /* ---- SECTION hidden/shown by JS ---- */
+    .section { display:none; }
+    .section.active { display:block; }
+
+    /* ======= STAT CARDS ======= */
+    .stats-grid {
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+      gap:16px; margin-bottom:28px;
+    }
+    .stat-card {
+      background:var(--card); border:1px solid var(--card-border);
+      border-radius:12px; padding:20px;
+    }
+    .stat-card .top { display:flex; justify-content:space-between; align-items:flex-start; }
+    .stat-card .lbl { font-size:12px; color:var(--text-muted); font-weight:500; }
+    .stat-card .icon { font-size:20px; }
+    .stat-card .val {
+      font-family:'Playfair Display',serif;
+      font-size:28px; font-weight:700; color:#fff;
+      margin-top:12px;
+    }
+    .stat-card .change { font-size:11px; color:var(--text-muted); margin-top:4px; }
+    .stat-card .change .up { color:var(--green); }
+    .stat-card .change .down { color:var(--red); }
+
+    /* ======= TABLES ======= */
+    .table-wrap {
+      background:var(--card); border:1px solid var(--card-border);
+      border-radius:12px; overflow:hidden;
+    }
+    .table-toolbar {
+      padding:16px 20px; display:flex; gap:12px;
+      align-items:center; flex-wrap:wrap;
+      border-bottom:1px solid var(--card-border);
+    }
+    .table-toolbar input, .table-toolbar select {
+      background:rgba(255,255,255,0.06); border:1px solid var(--card-border);
+      border-radius:6px; color:#fff; padding:8px 12px;
+      font-size:13px; font-family:'Inter',sans-serif;
+    }
+    .table-toolbar input::placeholder { color:var(--text-muted); }
+    .table-toolbar input:focus, .table-toolbar select:focus { outline:none; border-color:var(--accent); }
+
+    table { width:100%; border-collapse:collapse; }
+    thead { background:rgba(255,255,255,0.03); }
+    th {
+      text-align:left; padding:12px 16px;
+      font-size:11px; font-weight:600; text-transform:uppercase;
+      letter-spacing:0.6px; color:var(--text-muted);
+      border-bottom:1px solid var(--card-border);
+    }
+    td {
+      padding:12px 16px; border-bottom:1px solid rgba(255,255,255,0.04);
+      font-size:13px; color:var(--text);
+    }
+    tbody tr:last-child td { border-bottom:none; }
+    tbody tr:hover { background:rgba(255,255,255,0.025); }
+
+    .badge {
+      display:inline-block; padding:3px 10px; border-radius:20px;
+      font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px;
+    }
+    .badge.confirmed { background:rgba(46,160,67,0.15); color:#3fb950; }
+    .badge.cancelled { background:rgba(248,81,73,0.15); color:#f85149; }
+    .badge.completed { background:rgba(212,172,13,0.15); color:#d4ac0d; }
+    .badge.available { background:rgba(46,160,67,0.15); color:#3fb950; }
+    .badge.booked    { background:rgba(248,81,73,0.15); color:#f85149; }
+    .badge.superadmin { background:rgba(212,172,13,0.15); color:#d4ac0d; }
+
+    .btn-sm {
+      padding:5px 10px; border:none; border-radius:5px;
+      font-size:11px; font-weight:600; cursor:pointer;
+      font-family:'Inter',sans-serif; transition:opacity .2s;
+    }
+    .btn-sm:hover { opacity:.8; }
+    .btn-cancel { background:rgba(248,81,73,0.15); color:#f85149; }
+    .btn-delete { background:rgba(248,81,73,0.25); color:#f85149; }
+    .btn-view   { background:rgba(142,68,173,0.2); color:#c39bd3; }
+
+    .actions { display:flex; gap:6px; }
+
+    .empty-state {
+      text-align:center; padding:48px 20px;
+      color:var(--text-muted); font-size:14px;
+    }
+    .empty-state .icon { font-size:36px; margin-bottom:10px; opacity:.4; }
+
+    /* breadcrumb */
+    .breadcrumb { font-size:12px; color:var(--text-muted); margin-bottom:14px; }
+    .breadcrumb a { color:var(--accent); text-decoration:none; cursor:pointer; }
+    .breadcrumb a:hover { text-decoration:underline; }
+
+    /* responsive */
+    @media(max-width:768px){
+      .sidebar { display:none; }
+      .main { margin-left:0; padding:18px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon">🏨</div>
+    <h2>Grand Hotel</h2>
+    <p>Admin Dashboard</p>
+  </div>
+  <nav class="nav">
+    <div class="nav-item active" onclick="showSection('dashboard')">
+      <span class="icon">📊</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showSection('bookings')">
+      <span class="icon">📋</span> All Bookings
+    </div>
+    <div class="nav-item" onclick="showSection('rooms')">
+      <span class="icon">🛏️</span> Room Inventory
+    </div>
+    <div class="nav-item" onclick="showSection('users')">
+      <span class="icon">👥</span> Guests
+    </div>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="user-badge">
+      <div class="avatar">🔐</div>
+      <div class="info">
+        <div class="name" id="adminName">Admin</div>
+        <div class="role" id="adminRole">Super Admin</div>
+      </div>
+    </div>
+    <button class="btn-logout" onclick="logout()">← Logout</button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ===== DASHBOARD ===== -->
+  <div class="section active" id="sec-dashboard">
+    <div class="page-header">
+      <div><h1>Dashboard</h1><p>Hotel overview & key metrics</p></div>
+    </div>
+    <div class="stats-grid" id="statsGrid">
+      <!-- filled by JS -->
+    </div>
+    <!-- Recent Bookings mini table -->
+    <div class="table-wrap">
+      <div class="table-toolbar" style="justify-content:space-between;">
+        <strong style="color:#fff;font-size:14px;">Recent Bookings</strong>
+        <button class="btn-sm btn-view" onclick="showSection('bookings')">View All →</button>
+      </div>
+      <div id="recentBookingsBody">Loading…</div>
+    </div>
+  </div>
+
+  <!-- ===== ALL BOOKINGS ===== -->
+  <div class="section" id="sec-bookings">
+    <div class="page-header">
+      <div><h1>All Bookings</h1><p>View, search, cancel or delete any reservation</p></div>
+    </div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <input type="text" id="bookingSearch" placeholder="🔍  Search by ID, name, room…" style="flex:1;min-width:180px;" oninput="filterBookings()">
+        <select id="bookingStatus" onchange="filterBookings()">
+          <option value="">All Statuses</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
+      <div id="bookingsTableBody">Loading…</div>
+    </div>
+  </div>
+
+  <!-- ===== ROOMS ===== -->
+  <div class="section" id="sec-rooms">
+    <div class="page-header">
+      <div><h1>Room Inventory</h1><p>All 20 rooms – status & booking info</p></div>
+    </div>
+    <div class="stats-grid" id="roomStatsGrid"></div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <input type="text" id="roomSearch" placeholder="🔍  Search room number or type…" style="flex:1;min-width:180px;" oninput="filterRooms()">
+        <select id="roomTypeFilter" onchange="filterRooms()">
+          <option value="">All Types</option>
+          <option value="Single">Single</option>
+          <option value="Double">Double</option>
+          <option value="Suite">Suite</option>
+          <option value="Deluxe">Deluxe</option>
+        </select>
+      </div>
+      <div id="roomsTableBody">Loading…</div>
+    </div>
+  </div>
+
+  <!-- ===== USERS ===== -->
+  <div class="section" id="sec-users">
+    <div class="page-header">
+      <div><h1 id="usersTitle">Guests</h1><p id="usersSubtitle">All registered hotel guests</p></div>
+    </div>
+    <!-- breadcrumb shown when drilling into a user -->
+    <div id="userBreadcrumb" class="breadcrumb" style="display:none;"></div>
+    <div class="table-wrap">
+      <div class="table-toolbar">
+        <input type="text" id="userSearch" placeholder="🔍  Search name or email…" style="flex:1;min-width:180px;" oninput="filterUsers()">
+      </div>
+      <div id="usersTableBody">Loading…</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+/* ================================================
+   STATE
+   ================================================ */
+const API = 'api';
+let token = sessionStorage.getItem('adminToken');
+
+let allBookings = [];
+let allRooms    = [];
+let allUsers    = [];
+
+/* ================================================
+   BOOTSTRAP
+   ================================================ */
+(async () => {
+  if (!token) return (window.location.href = 'admin.html');
+  // verify
+  try {
+    const r = await fetch(`${API}/auth/me.php`, { headers: authH() });
+    if (!r.ok) return (window.location.href = 'admin.html');
+    const info = sessionStorage.getItem('adminInfo');
+    if (info) {
+      const a = JSON.parse(info);
+      document.getElementById('adminName').textContent = a.username;
+      document.getElementById('adminRole').textContent = a.role === 'superadmin' ? 'Super Admin' : 'Manager';
+    }
+  } catch(e) { return (window.location.href = 'admin.html'); }
+
+  await loadAll();
+})();
+
+function authH() { return { 'Authorization': `Bearer ${token}`, 'Content-Type':'application/json' }; }
+
+async function loadAll() {
+  await Promise.all([ loadBookings(), loadRooms(), loadUsers(), loadDashboardStats() ]);
+}
+
+/* ================================================
+   NAVIGATION
+   ================================================ */
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-'+name).classList.add('active');
+
+  // highlight nav
+  const idx = { dashboard:0, bookings:1, rooms:2, users:3 };
+  document.querySelectorAll('.nav-item')[idx[name]].classList.add('active');
+
+  // reset users drill-down
+  if (name === 'users') resetUsersDrillDown();
+}
+
+function logout() {
+  sessionStorage.removeItem('adminToken');
+  sessionStorage.removeItem('adminInfo');
+  window.location.href = 'admin.html';
+}
+
+/* ================================================
+   DASHBOARD
+   ================================================ */
+async function loadDashboardStats() {
+  try {
+    const r = await fetch(`${API}/admin/dashboard-stats.php`, { headers: authH() });
+    const d = await r.json();
+    renderDashboardStats(d);
+    // recent bookings = first 6
+    renderRecentBookings(allBookings.slice(0, 6));
+  } catch(e) { console.error(e); }
+}
+
+function renderDashboardStats(d) {
+  const cards = [
+    { lbl:'Total Rooms', val: d.totalRooms, icon:'🛏️', change:'' },
+    { lbl:'Registered Guests', val: d.totalUsers, icon:'👤', change:'' },
+    { lbl:'Total Bookings', val: d.totalBookings, icon:'📋', change:`<span class="up">↑ ${d.confirmed} confirmed</span>` },
+    { lbl:'Cancellations', val: d.cancelled, icon:'❌', change:'' },
+    { lbl:'Total Revenue', val: '₦'+Number(d.totalRevenue).toLocaleString(), icon:'💰', change:'' },
+  ];
+
+  // per-type pills
+  let typePills = '';
+  if (d.bookingsByType) {
+    typePills = d.bookingsByType.map(t => `<span style="background:rgba(255,255,255,0.07);padding:2px 8px;border-radius:10px;font-size:11px;color:var(--text-muted);">${t.room_type}: ${t.count}</span>`).join(' ');
+  }
+  cards.push({ lbl:'Bookings by Type', val: '', icon:'📊', change: typePills, customVal: true });
+
+  document.getElementById('statsGrid').innerHTML = cards.map(c => `
+    <div class="stat-card">
+      <div class="top"><span class="lbl">${c.lbl}</span><span class="icon">${c.icon}</span></div>
+      ${c.customVal ? '' : `<div class="val">${c.val}</div>`}
+      <div class="change">${c.change}</div>
+    </div>
+  `).join('');
+}
+
+function renderRecentBookings(list) {
+  if (!list.length) return (document.getElementById('recentBookingsBody').innerHTML = '<div class="empty-state"><div class="icon">📋</div>No bookings yet</div>');
+  document.getElementById('recentBookingsBody').innerHTML = `
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Guest</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Total</th><th>Status</th>
+      </tr></thead>
+      <tbody>${list.map(b => `
+        <tr>
+          <td><strong>#${b.booking_id}</strong></td>
+          <td>${b.guest_name}</td>
+          <td>${b.room_type} ${b.room_number}</td>
+          <td>${b.check_in_date}</td>
+          <td>${b.check_out_date}</td>
+          <td style="color:var(--accent2);font-weight:600;">₦${Number(b.total_price).toLocaleString()}</td>
+          <td><span class="badge ${b.status}">${b.status}</span></td>
+        </tr>
+      `).join('')}</tbody>
+    </table>`;
+}
+
+/* ================================================
+   ALL BOOKINGS
+   ================================================ */
+async function loadBookings() {
+  try {
+    const r = await fetch(`${API}/admin/all-bookings.php`, { headers: authH() });
+    allBookings = await r.json();
+    renderBookings(allBookings);
+  } catch(e) { console.error(e); }
+}
+
+function filterBookings() {
+  const q = document.getElementById('bookingSearch').value.toLowerCase();
+  const s = document.getElementById('bookingStatus').value;
+  let filtered = allBookings.filter(b =>
+    (!q || `${b.booking_id} ${b.guest_name} ${b.room_type} ${b.room_number} ${b.email}`.toLowerCase().includes(q)) &&
+    (!s || b.status === s)
+  );
+  renderBookings(filtered);
+}
+
+function renderBookings(list) {
+  const el = document.getElementById('bookingsTableBody');
+  if (!list.length) return (el.innerHTML = '<div class="empty-state"><div class="icon">📋</div>No bookings match your filter</div>');
+
+  el.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Guest</th><th>Email</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Guests</th><th>Total</th><th>Status</th><th>Actions</th>
+      </tr></thead>
+      <tbody>${list.map(b => `
+        <tr>
+          <td><strong>#${b.booking_id}</strong></td>
+          <td>${b.guest_name}</td>
+          <td style="color:var(--text-muted);font-size:12px;">${b.email}</td>
+          <td>${b.room_type} ${b.room_number}</td>
+          <td>${b.check_in_date}</td>
+          <td>${b.check_out_date}</td>
+          <td>${b.number_of_guests}</td>
+          <td style="color:var(--accent2);font-weight:600;">₦${Number(b.total_price).toLocaleString()}</td>
+          <td><span class="badge ${b.status}">${b.status}</span></td>
+          <td><div class="actions">
+            ${b.status === 'confirmed' ? `<button class="btn-sm btn-cancel" onclick="adminCancel(${b.booking_id})">Cancel</button>` : ''}
+            <button class="btn-sm btn-delete" onclick="adminDelete(${b.booking_id})">Delete</button>
+          </div></td>
+        </tr>
+      `).join('')}</tbody>
+    </table>`;
+}
+
+async function adminCancel(id) {
+  if (!confirm('Cancel booking #'+id+'?')) return;
+  try {
+    const r = await fetch(`${API}/admin/cancel-booking.php`, { method:'PUT', headers:authH(), body:JSON.stringify({bookingId:id}) });
+    if (r.ok) { await loadBookings(); await loadDashboardStats(); }
+  } catch(e) { alert('Error'); }
+}
+
+async function adminDelete(id) {
+  if (!confirm('⚠️ Permanently delete booking #'+id+'?\nThis cannot be undone.')) return;
+  try {
+    const r = await fetch(`${API}/admin/delete-booking.php`, { method:'DELETE', headers:authH(), body:JSON.stringify({bookingId:id}) });
+    if (r.ok) { await loadBookings(); await loadDashboardStats(); }
+  } catch(e) { alert('Error'); }
+}
+
+/* ================================================
+   ROOMS
+   ================================================ */
+async function loadRooms() {
+  try {
+    const r = await fetch(`${API}/admin/all-rooms.php`, { headers: authH() });
+    allRooms = await r.json();
+    renderRoomStats();
+    renderRooms(allRooms);
+  } catch(e) { console.error(e); }
+}
+
+function renderRoomStats() {
+  const total = allRooms.length;
+  const avail = allRooms.filter(r => r.active_bookings == 0).length;
+  const booked = total - avail;
+  document.getElementById('roomStatsGrid').innerHTML = `
+    <div class="stat-card"><div class="top"><span class="lbl">Total Rooms</span><span class="icon">🛏️</span></div><div class="val">${total}</div></div>
+    <div class="stat-card"><div class="top"><span class="lbl">Available Now</span><span class="icon">✅</span></div><div class="val" style="color:var(--green);">${avail}</div></div>
+    <div class="stat-card"><div class="top"><span class="lbl">Currently Booked</span><span class="icon">🚫</span></div><div class="val" style="color:var(--red);">${booked}</div></div>
+  `;
+}
+
+function filterRooms() {
+  const q = document.getElementById('roomSearch').value.toLowerCase();
+  const t = document.getElementById('roomTypeFilter').value;
+  renderRooms(allRooms.filter(r =>
+    (!q || `${r.room_number} ${r.room_type} ${r.amenities}`.toLowerCase().includes(q)) &&
+    (!t || r.room_type === t)
+  ));
+}
+
+function renderRooms(list) {
+  const el = document.getElementById('roomsTableBody');
+  if (!list.length) return (el.innerHTML = '<div class="empty-state"><div class="icon">🛏️</div>No rooms match</div>');
+  el.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>Room</th><th>Type</th><th>Capacity</th><th>Price/Night</th><th>Amenities</th><th>Active Bookings</th><th>Next Available</th><th>Status</th>
+      </tr></thead>
+      <tbody>${list.map(r => {
+        const isAvail = r.active_bookings == 0;
+        return `<tr>
+          <td><strong>${r.room_number}</strong></td>
+          <td>${r.room_type}</td>
+          <td>👥 ${r.capacity}</td>
+          <td style="color:var(--accent2);font-weight:600;">₦${Number(r.price_per_night).toLocaleString()}</td>
+          <td style="font-size:12px;color:var(--text-muted);">${r.amenities}</td>
+          <td style="text-align:center;">${r.active_bookings || 0}</td>
+          <td style="font-size:12px;">${r.next_available || 'Now'}</td>
+          <td><span class="badge ${isAvail?'available':'booked'}">${isAvail?'Available':'Booked'}</span></td>
+        </tr>`;
+      }).join('')}</tbody>
+    </table>`;
+}
+
+/* ================================================
+   USERS (with drill-down)
+   ================================================ */
+let drilledUser = null;
+
+async function loadUsers() {
+  try {
+    const r = await fetch(`${API}/admin/all-users.php`, { headers: authH() });
+    allUsers = await r.json();
+    renderUsers(allUsers);
+  } catch(e) { console.error(e); }
+}
+
+function filterUsers() {
+  if (drilledUser) return; // don't filter during drill-down
+  const q = document.getElementById('userSearch').value.toLowerCase();
+  renderUsers(allUsers.filter(u =>
+    `${u.name} ${u.email} ${u.phone||''}`.toLowerCase().includes(q)
+  ));
+}
+
+function renderUsers(list) {
+  const el = document.getElementById('usersTableBody');
+  if (!list.length) return (el.innerHTML = '<div class="empty-state"><div class="icon">👥</div>No guests found</div>');
+  el.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Total Bookings</th><th>Active</th><th>Total Spent</th><th>Actions</th>
+      </tr></thead>
+      <tbody>${list.map(u => `
+        <tr>
+          <td>${u.user_id}</td>
+          <td><strong>${u.name}</strong></td>
+          <td style="font-size:12px;color:var(--text-muted);">${u.email}</td>
+          <td style="font-size:12px;">${u.phone||'—'}</td>
+          <td style="font-size:12px;">${u.created_at ? u.created_at.slice(0,10) : '—'}</td>
+          <td style="text-align:center;">${u.total_bookings}</td>
+          <td style="text-align:center;"><span class="badge confirmed">${u.active_bookings}</span></td>
+          <td style="color:var(--accent2);font-weight:600;">₦${Number(u.total_spent).toLocaleString()}</td>
+          <td><button class="btn-sm btn-view" onclick="drillUser(${u.user_id},'${u.name.replace(/'/g,"\\'")}','${u.email}')">View Bookings</button></td>
+        </tr>
+      `).join('')}</tbody>
+    </table>`;
+}
+
+async function drillUser(userId, name, email) {
+  drilledUser = { userId, name, email };
+  document.getElementById('usersTitle').textContent = name + "'s Bookings";
+  document.getElementById('usersSubtitle').textContent = email;
+  document.getElementById('userBreadcrumb').style.display = 'block';
+  document.getElementById('userBreadcrumb').innerHTML = `<a onclick="resetUsersDrillDown()">← All Guests</a> / ${name}`;
+  document.getElementById('userSearch').value = '';
+
+  try {
+    const r = await fetch(`${API}/admin/user-bookings.php?userId=${userId}`, { headers: authH() });
+    const bookings = await r.json();
+    renderUserBookings(bookings);
+  } catch(e) { console.error(e); }
+}
+
+function renderUserBookings(list) {
+  const el = document.getElementById('usersTableBody');
+  if (!list.length) return (el.innerHTML = '<div class="empty-state"><div class="icon">📋</div>This guest has no bookings</div>');
+
+  el.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Room</th><th>Check-in</th><th>Check-out</th><th>Guests</th><th>Total</th><th>Status</th><th>Actions</th>
+      </tr></thead>
+      <tbody>${list.map(b => `
+        <tr>
+          <td><strong>#${b.booking_id}</strong></td>
+          <td>${b.room_type} ${b.room_number}</td>
+          <td>${b.check_in_date}</td>
+          <td>${b.check_out_date}</td>
+          <td>${b.number_of_guests}</td>
+          <td style="color:var(--accent2);font-weight:600;">₦${Number(b.total_price).toLocaleString()}</td>
+          <td><span class="badge ${b.status}">${b.status}</span></td>
+          <td><div class="actions">
+            ${b.status==='confirmed' ? `<button class="btn-sm btn-cancel" onclick="adminCancelAndRefreshUser(${b.booking_id})">Cancel</button>` : ''}
+            <button class="btn-sm btn-delete" onclick="adminDeleteAndRefreshUser(${b.booking_id})">Delete</button>
+          </div></td>
+        </tr>
+      `).join('')}</tbody>
+    </table>`;
+}
+
+async function adminCancelAndRefreshUser(id) {
+  if (!confirm('Cancel booking #'+id+'?')) return;
+  try {
+    await fetch(`${API}/admin/cancel-booking.php`, { method:'PUT', headers:authH(), body:JSON.stringify({bookingId:id}) });
+    await drillUser(drilledUser.userId, drilledUser.name, drilledUser.email);
+  } catch(e) { alert('Error'); }
+}
+
+async function adminDeleteAndRefreshUser(id) {
+  if (!confirm('⚠️ Permanently delete booking #'+id+'?')) return;
+  try {
+    await fetch(`${API}/admin/delete-booking.php`, { method:'DELETE', headers:authH(), body:JSON.stringify({bookingId:id}) });
+    await drillUser(drilledUser.userId, drilledUser.name, drilledUser.email);
+  } catch(e) { alert('Error'); }
+}
+
+function resetUsersDrillDown() {
+  drilledUser = null;
+  document.getElementById('usersTitle').textContent = 'Guests';
+  document.getElementById('usersSubtitle').textContent = 'All registered hotel guests';
+  document.getElementById('userBreadcrumb').style.display = 'none';
+  document.getElementById('userSearch').value = '';
+  renderUsers(allUsers);
+}
+</script>
+</body>
+</html>
